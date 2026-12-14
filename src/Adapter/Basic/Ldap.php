@@ -11,9 +11,11 @@ declare(strict_types=1);
 
 namespace Micro\Auth\Adapter\Basic;
 
-use Dreamscapes\Ldap\Core\Ldap as LdapServer;
+use InvalidArgumentException;
 use Micro\Auth\Adapter\AdapterInterface;
 use Micro\Auth\IdentityInterface;
+use Micro\Auth\Ldap\Connection as LdapServer;
+use Micro\Auth\Ldap\Exception as LdapException;
 use Psr\Log\LoggerInterface;
 
 class Ldap extends AbstractBasic
@@ -200,21 +202,28 @@ class Ldap extends AbstractBasic
      */
     public function plainAuth(string $username, string $password)
     {
-        $search[] = 'dn';
-        $search[] = $this->identity_attribute;
+        // An empty password results in an unauthenticated bind (RFC 4513 5.1.2),
+        // which many servers (including Active Directory) report as success.
+        if ('' === $username || '' === $password) {
+            $this->logger->warning('empty username or password given, reject authentication', [
+                'category' => get_class($this),
+            ]);
 
-        $esc_username = ldap_escape($username);
+            return null;
+        }
+
+        $esc_username = ldap_escape($username, '', LDAP_ESCAPE_FILTER);
         $filter = htmlspecialchars_decode(sprintf($this->account_filter, $esc_username));
-        $result = $this->ldap->ldapSearch($this->basedn, $filter, ['dn', $this->identity_attribute]);
+        $entries = $this->ldap->search($this->basedn, $filter, ['dn', $this->identity_attribute]);
 
-        if (0 === $result->countEntries()) {
+        if (0 === count($entries)) {
             $this->logger->warning("no object found with ldap filter [{$filter}]", [
                 'category' => get_class($this),
             ]);
 
             return null;
         }
-        if ($result->countEntries() > 1) {
+        if (count($entries) > 1) {
             $this->logger->warning("more than one object found with ldap filter [{$filter}]", [
                 'category' => get_class($this),
             ]);
@@ -222,23 +231,32 @@ class Ldap extends AbstractBasic
             return null;
         }
 
-        $entries = $result->getEntries();
-
         $dn = $entries[0]['dn'];
         $this->logger->info("found ldap user [{$dn}] with filter [{$filter}]", [
             'category' => get_class($this),
         ]);
 
-        $result = $this->ldap->bind($dn, $password);
+        try {
+            $this->ldap->bind($dn, $password);
+        } catch (LdapException $e) {
+            if (LdapException::INVALID_CREDENTIALS !== $e->getCode()) {
+                throw $e;
+            }
 
-        $this->logger->info("bind ldap user [{$dn}]", [
-            'category' => get_class($this),
-            'result' => $result,
-        ]);
+            $this->logger->info("bind ldap user [{$dn}] failed, invalid credentials", [
+                'category' => get_class($this),
+            ]);
 
-        if (false === $result) {
             return null;
+        } finally {
+            // Switch back to the service account, further searches (getAttributes())
+            // must not depend on the permissions of the authenticated user.
+            $this->ldap->bind($this->binddn, $this->bindpw);
         }
+
+        $this->logger->info("bind ldap user [{$dn}] succeeded", [
+            'category' => get_class($this),
+        ]);
 
         return $this->prepareRawObject($entries[0]);
     }
@@ -255,9 +273,16 @@ class Ldap extends AbstractBasic
             'category' => get_class($this),
         ]);
 
-        $result = $this->ldap->ldapSearch($this->basedn, $filter, $search);
+        $entries = $this->ldap->search($this->basedn, $filter, $search);
 
-        $entries = $result->getEntries();
+        if (1 !== count($entries)) {
+            $this->logger->warning('expected exactly one ldap object with filter ['.$filter.'], found '.count($entries), [
+                'category' => get_class($this),
+            ]);
+
+            return [];
+        }
+
         $attributes = $entries[0];
 
         $this->logger->info('received ldap object attributes', [

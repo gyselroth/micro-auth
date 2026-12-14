@@ -54,7 +54,18 @@ abstract class AbstractBasic extends AbstractAdapter implements BasicInterface
                 'category' => get_class($this),
             ]);
 
-            list($username, $password) = explode(':', base64_decode($parts[1], true));
+            $decoded = isset($parts[1]) ? base64_decode($parts[1], true) : false;
+
+            if (false === $decoded || false === strpos($decoded, ':')) {
+                $this->logger->warning('invalid http basic authorization string', [
+                    'category' => get_class($this),
+                ]);
+
+                return null;
+            }
+
+            // The password may contain colons (RFC 7617), only split at the first one.
+            list($username, $password) = explode(':', $decoded, 2);
 
             return $this->plainAuth($username, $password);
         }
