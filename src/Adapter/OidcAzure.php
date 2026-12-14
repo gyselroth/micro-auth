@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * Micro
  *
- * @copyright   Copryright (c) 2015-2018 gyselroth GmbH (https://gyselroth.com)
+ * @copyright   Copryright (c) 2015-2026 gyselroth GmbH (https://gyselroth.com)
  * @license     MIT https://opensource.org/licenses/MIT
  */
 
@@ -47,7 +47,7 @@ class OidcAzure extends AbstractAdapter
     protected $attributes = [];
 
     /**
-     * Identity Attribute
+     * Identity Attribute.
      *
      * @var string
      */
@@ -62,10 +62,8 @@ class OidcAzure extends AbstractAdapter
 
     /**
      * Init adapter.
-     *
-     * @param iterable $config
      */
-    public function __construct(LoggerInterface $logger, ?Iterable $config = null)
+    public function __construct(LoggerInterface $logger, ?iterable $config = null)
     {
         $this->logger = $logger;
         $this->setOptions($config);
@@ -73,10 +71,8 @@ class OidcAzure extends AbstractAdapter
 
     /**
      * Set options.
-     *
-     * @param iterable $config
      */
-    public function setOptions(? Iterable $config = null): AdapterInterface
+    public function setOptions(?iterable $config = null): AdapterInterface
     {
         if (null === $config) {
             return $this;
@@ -106,8 +102,8 @@ class OidcAzure extends AbstractAdapter
         $header = $request->getHeader('Authorization');
 
         if (0 === count($header)) {
-            $this->logger->debug('skip auth adapter ['.get_class($this).'], no http authorization header found', [
-                'category' => get_class($this),
+            $this->logger->debug('skip auth adapter ['.static::class.'], no http authorization header found', [
+                'category' => static::class,
             ]);
 
             return null;
@@ -118,14 +114,14 @@ class OidcAzure extends AbstractAdapter
 
         if ('Bearer' === $parts[0] && 3 == count($tks) && !empty($tks[2])) {
             $this->logger->debug('found http bearer jwt token in authorization header', [
-                'category' => get_class($this),
+                'category' => static::class,
             ]);
 
             return $this->verifyToken($parts[1]);
         }
 
         $this->logger->debug('http authorization header contains no jwt bearer string or invalid authentication string', [
-            'category' => get_class($this),
+            'category' => static::class,
         ]);
 
         return null;
@@ -145,7 +141,7 @@ class OidcAzure extends AbstractAdapter
     protected function verifyToken(string $token): ?array
     {
         $this->logger->debug('validate jwt token', [
-            'category' => get_class($this),
+            'category' => static::class,
         ]);
 
         $options = [];
@@ -167,8 +163,8 @@ class OidcAzure extends AbstractAdapter
                 ->validateAccessToken($token);
         } catch (\Exception $exception) {
             $this->logger->error('cannot get claims of accessToken', [
-                'category' => get_class($this),
-                'exception' => $exception
+                'category' => static::class,
+                'exception' => $exception,
             ]);
 
             throw new OidcException\InvalidAccessToken('failed to verify jwt token via authorization server');

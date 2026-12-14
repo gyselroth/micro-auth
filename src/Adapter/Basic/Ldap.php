@@ -5,13 +5,12 @@ declare(strict_types=1);
 /**
  * Micro
  *
- * @copyright   Copryright (c) 2015-2018 gyselroth GmbH (https://gyselroth.com)
+ * @copyright   Copryright (c) 2015-2026 gyselroth GmbH (https://gyselroth.com)
  * @license     MIT https://opensource.org/licenses/MIT
  */
 
 namespace Micro\Auth\Adapter\Basic;
 
-use InvalidArgumentException;
 use Micro\Auth\Adapter\AdapterInterface;
 use Micro\Auth\IdentityInterface;
 use Micro\Auth\Ldap\Connection as LdapServer;
@@ -86,7 +85,7 @@ class Ldap extends AbstractBasic
     /**
      * Init.
      */
-    public function __construct(LdapServer $ldap, LoggerInterface $logger, ?Iterable $config = null, ?Iterable $ldap_options = null)
+    public function __construct(LdapServer $ldap, LoggerInterface $logger, ?iterable $config = null, ?iterable $ldap_options = null)
     {
         parent::__construct($logger);
         $this->ldap = $ldap;
@@ -101,18 +100,18 @@ class Ldap extends AbstractBasic
     protected function setup(): AdapterInterface
     {
         $this->logger->debug('connect to ldap server ['.$this->uri.']', [
-            'category' => get_class($this),
+            'category' => static::class,
         ]);
 
         if (null === $this->binddn) {
             $this->logger->warning('no binddn set for ldap connection, you should avoid anonymous bind', [
-                'category' => get_class($this),
+                'category' => static::class,
             ]);
         }
 
         if (false === $this->tls && 'ldaps' !== substr($this->uri, 0, 5)) {
             $this->logger->warning('neither tls nor ldaps enabled for ldap connection, it is strongly reccommended to encrypt ldap connections', [
-                'category' => get_class($this),
+                'category' => static::class,
             ]);
         }
 
@@ -127,7 +126,7 @@ class Ldap extends AbstractBasic
         }
 
         $this->logger->info('bind to ldap server ['.$this->uri.'] with binddn ['.$this->binddn.']', [
-            'category' => get_class($this),
+            'category' => static::class,
         ]);
 
         $this->ldap->bind($this->binddn, $this->bindpw);
@@ -138,7 +137,7 @@ class Ldap extends AbstractBasic
     /**
      * {@inheritdoc}
      */
-    public function setOptions(?Iterable $config = null): AdapterInterface
+    public function setOptions(?iterable $config = null): AdapterInterface
     {
         if (null === $config) {
             return $this;
@@ -162,7 +161,7 @@ class Ldap extends AbstractBasic
     /**
      * Set ldap options.
      */
-    public function setLdapOptions(?Iterable $config = null): AdapterInterface
+    public function setLdapOptions(?iterable $config = null): AdapterInterface
     {
         if (null === $config) {
             return $this;
@@ -190,7 +189,7 @@ class Ldap extends AbstractBasic
 
                     break;
                 default:
-                    throw new InvalidArgumentException('invalid ldap option '.$option.' given');
+                    throw new \InvalidArgumentException('invalid ldap option '.$option.' given');
             }
         }
 
@@ -206,7 +205,7 @@ class Ldap extends AbstractBasic
         // which many servers (including Active Directory) report as success.
         if ('' === $username || '' === $password) {
             $this->logger->warning('empty username or password given, reject authentication', [
-                'category' => get_class($this),
+                'category' => static::class,
             ]);
 
             return null;
@@ -218,14 +217,14 @@ class Ldap extends AbstractBasic
 
         if (0 === count($entries)) {
             $this->logger->warning("no object found with ldap filter [{$filter}]", [
-                'category' => get_class($this),
+                'category' => static::class,
             ]);
 
             return null;
         }
         if (count($entries) > 1) {
             $this->logger->warning("more than one object found with ldap filter [{$filter}]", [
-                'category' => get_class($this),
+                'category' => static::class,
             ]);
 
             return null;
@@ -233,7 +232,7 @@ class Ldap extends AbstractBasic
 
         $dn = $entries[0]['dn'];
         $this->logger->info("found ldap user [{$dn}] with filter [{$filter}]", [
-            'category' => get_class($this),
+            'category' => static::class,
         ]);
 
         try {
@@ -244,7 +243,7 @@ class Ldap extends AbstractBasic
             }
 
             $this->logger->info("bind ldap user [{$dn}] failed, invalid credentials", [
-                'category' => get_class($this),
+                'category' => static::class,
             ]);
 
             return null;
@@ -255,7 +254,7 @@ class Ldap extends AbstractBasic
         }
 
         $this->logger->info("bind ldap user [{$dn}] succeeded", [
-            'category' => get_class($this),
+            'category' => static::class,
         ]);
 
         return $this->prepareRawObject($entries[0]);
@@ -270,14 +269,14 @@ class Ldap extends AbstractBasic
         $filter = htmlspecialchars_decode(sprintf($this->account_filter, $identity->getIdentifier()));
 
         $this->logger->debug("fetch ldap object attributes with [$filter]", [
-            'category' => get_class($this),
+            'category' => static::class,
         ]);
 
         $entries = $this->ldap->search($this->basedn, $filter, $search);
 
         if (1 !== count($entries)) {
             $this->logger->warning('expected exactly one ldap object with filter ['.$filter.'], found '.count($entries), [
-                'category' => get_class($this),
+                'category' => static::class,
             ]);
 
             return [];
@@ -286,7 +285,7 @@ class Ldap extends AbstractBasic
         $attributes = $entries[0];
 
         $this->logger->info('received ldap object attributes', [
-            'category' => get_class($this),
+            'category' => static::class,
             'params' => $attributes,
         ]);
 

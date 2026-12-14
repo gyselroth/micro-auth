@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * Micro
  *
- * @copyright   Copryright (c) 2015-2018 gyselroth GmbH (https://gyselroth.com)
+ * @copyright   Copryright (c) 2015-2026 gyselroth GmbH (https://gyselroth.com)
  * @license     MIT https://opensource.org/licenses/MIT
  */
 
@@ -54,7 +54,7 @@ class Auth implements MiddlewareInterface
         if ($identity = $this->auth->requireOne($request)) {
             $request = $this->setHandler($request, $identity);
         }
-        //response 403
+        // response 403
 
         return $handler->handle($request);
         /*$route = $this->router->dispatch($request->getMethod(), $request->getUri()->getPath());
@@ -69,8 +69,8 @@ class Auth implements MiddlewareInterface
         }
         */
 
-        //$request = $this->setHandler($request, $route[1]);
-        //return $handler->handle($request);
+        // $request = $this->setHandler($request, $route[1]);
+        // return $handler->handle($request);
     }
 
     /**

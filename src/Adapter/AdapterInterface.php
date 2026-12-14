@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * Micro
  *
- * @copyright   Copryright (c) 2015-2018 gyselroth GmbH (https://gyselroth.com)
+ * @copyright   Copryright (c) 2015-2026 gyselroth GmbH (https://gyselroth.com)
  * @license     MIT https://opensource.org/licenses/MIT
  */
 
@@ -24,7 +24,7 @@ interface AdapterInterface
     /**
      * Get attribute map.
      */
-    public function getAttributeMap(): Iterable;
+    public function getAttributeMap(): iterable;
 
     /**
      * Get identity attributes.

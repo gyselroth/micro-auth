@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * Micro
  *
- * @copyright   Copryright (c) 2015-2018 gyselroth GmbH (https://gyselroth.com)
+ * @copyright   Copryright (c) 2015-2026 gyselroth GmbH (https://gyselroth.com)
  * @license     MIT https://opensource.org/licenses/MIT
  */
 
@@ -21,7 +21,7 @@ class Oidc extends AbstractAdapter
     /**
      * OpenID-connect discovery path.
      */
-    const DISCOVERY_PATH = '/.well-known/openid-configuration';
+    public const DISCOVERY_PATH = '/.well-known/openid-configuration';
 
     /**
      * OpenID-connect provider url.
@@ -53,10 +53,8 @@ class Oidc extends AbstractAdapter
 
     /**
      * Init adapter.
-     *
-     * @param iterable $config
      */
-    public function __construct(LoggerInterface $logger, ?Iterable $config = null)
+    public function __construct(LoggerInterface $logger, ?iterable $config = null)
     {
         $this->logger = $logger;
         $this->identity_attribute = 'preferred_username';
@@ -65,10 +63,8 @@ class Oidc extends AbstractAdapter
 
     /**
      * Set options.
-     *
-     * @param iterable $config
      */
-    public function setOptions(? Iterable $config = null): AdapterInterface
+    public function setOptions(?iterable $config = null): AdapterInterface
     {
         if (null === $config) {
             return $this;
@@ -96,8 +92,8 @@ class Oidc extends AbstractAdapter
         $header = $request->getHeader('Authorization');
 
         if (0 === count($header)) {
-            $this->logger->debug('skip auth adapter ['.get_class($this).'], no http authorization header or access_token param found', [
-                'category' => get_class($this),
+            $this->logger->debug('skip auth adapter ['.static::class.'], no http authorization header or access_token param found', [
+                'category' => static::class,
             ]);
 
             return null;
@@ -107,14 +103,14 @@ class Oidc extends AbstractAdapter
 
         if ('Bearer' === $parts[0]) {
             $this->logger->debug('found http bearer authorization header', [
-                'category' => get_class($this),
+                'category' => static::class,
             ]);
 
             return $this->verifyToken($parts[1]);
         }
 
         $this->logger->debug('http authorization header contains no bearer string or invalid authentication string', [
-            'category' => get_class($this),
+            'category' => static::class,
         ]);
 
         return null;
@@ -143,7 +139,7 @@ class Oidc extends AbstractAdapter
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
 
         $this->logger->debug('fetch openid-connect discovery document from ['.$url.']', [
-            'category' => get_class($this),
+            'category' => static::class,
         ]);
 
         $result = curl_exec($ch);
@@ -153,7 +149,7 @@ class Oidc extends AbstractAdapter
         if (200 === $code) {
             $discovery = json_decode($result, true);
             $this->logger->debug('received openid-connect discovery document from ['.$url.']', [
-                'category' => get_class($this),
+                'category' => static::class,
                 'discovery' => $discovery,
             ]);
 
@@ -165,7 +161,7 @@ class Oidc extends AbstractAdapter
         }
 
         $this->logger->error('failed to receive openid-connect discovery document from ['.$url.'], request ended with status ['.$code.']', [
-            'category' => get_class($this),
+            'category' => static::class,
         ]);
 
         throw new OidcException\DiscoveryNotFound('failed to get openid-connect discovery document');
@@ -182,7 +178,7 @@ class Oidc extends AbstractAdapter
         }
 
         $this->logger->debug('fetch user attributes from userinfo_endpoint ['.$discovery['userinfo_endpoint'].']', [
-            'category' => get_class($this),
+            'category' => static::class,
         ]);
 
         $url = $discovery['userinfo_endpoint'].'?access_token='.$this->access_token;
@@ -197,13 +193,13 @@ class Oidc extends AbstractAdapter
         if (200 === $code) {
             $attributes = json_decode($result, true);
             $this->logger->debug('successfully requested user attributes from userinfo_endpoint', [
-                'category' => get_class($this),
+                'category' => static::class,
             ]);
 
             return $attributes;
         }
         $this->logger->error('failed requesting user attributes from userinfo_endpoint, status code ['.$code.']', [
-            'category' => get_class($this),
+            'category' => static::class,
         ]);
 
         throw new OidcException\UserInfoRequestFailed('failed requesting user attribute from userinfo_endpoint');
@@ -218,13 +214,13 @@ class Oidc extends AbstractAdapter
 
         if ($this->token_validation_url) {
             $this->logger->debug('validate oauth2 token via rfc7662 token validation endpoint ['.$this->token_validation_url.']', [
-                'category' => get_class($this),
+                'category' => static::class,
             ]);
 
             $url = str_replace('{token}', $token, $this->token_validation_url);
         } elseif (3 == count($tks) && !empty($tks[2])) {
             $this->logger->error('found jwt bearer token in request. use OidcAzure adapter for jwt tokens.', [
-                'category' => get_class($this),
+                'category' => static::class,
             ]);
 
             return null;
@@ -235,7 +231,7 @@ class Oidc extends AbstractAdapter
             }
 
             $this->logger->debug('validate token via openid-connect userinfo_endpoint ['.$discovery['userinfo_endpoint'].']', [
-                'category' => get_class($this),
+                'category' => static::class,
             ]);
 
             $url = $discovery['userinfo_endpoint'].'?access_token='.$token;
@@ -251,7 +247,7 @@ class Oidc extends AbstractAdapter
 
         if (200 === $code) {
             $this->logger->debug('successfully verified oauth2 access token via authorization server', [
-                'category' => get_class($this),
+                'category' => static::class,
             ]);
             $this->access_token = $token;
 
@@ -259,7 +255,7 @@ class Oidc extends AbstractAdapter
         }
 
         $this->logger->error('failed verify oauth2 access token via authorization server, received status ['.$code.']', [
-            'category' => get_class($this),
+            'category' => static::class,
         ]);
 
         throw new OidcException\InvalidAccessToken('failed verify oauth2 access token via authorization server');

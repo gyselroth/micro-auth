@@ -5,13 +5,11 @@ declare(strict_types=1);
 /**
  * Micro
  *
- * @copyright   Copryright (c) 2015-2018 gyselroth GmbH (https://gyselroth.com)
+ * @copyright   Copryright (c) 2015-2026 gyselroth GmbH (https://gyselroth.com)
  * @license     MIT https://opensource.org/licenses/MIT
  */
 
 namespace Micro\Auth\Adapter;
-
-use InvalidArgumentException;
 
 abstract class AbstractAdapter implements AdapterInterface
 {
@@ -38,10 +36,8 @@ abstract class AbstractAdapter implements AdapterInterface
 
     /**
      * Set options.
-     *
-     * @param iterable $config
      */
-    public function setOptions(? Iterable $config = null): AdapterInterface
+    public function setOptions(?iterable $config = null): AdapterInterface
     {
         if (null === $config) {
             return $this;
@@ -52,13 +48,13 @@ abstract class AbstractAdapter implements AdapterInterface
                 case 'map':
                     $this->map = $value;
 
-                break;
+                    break;
                 case 'identity_attribute':
                     $this->identity_attribute = $value;
 
-                break;
+                    break;
                 default:
-                    throw new InvalidArgumentException('unknown option '.$option.' given');
+                    throw new \InvalidArgumentException('unknown option '.$option.' given');
             }
         }
 
@@ -76,7 +72,7 @@ abstract class AbstractAdapter implements AdapterInterface
     /**
      * Get attribute map.
      */
-    public function getAttributeMap(): Iterable
+    public function getAttributeMap(): iterable
     {
         return $this->map;
     }
