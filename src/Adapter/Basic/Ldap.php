@@ -202,7 +202,7 @@ class Ldap extends AbstractBasic
     public function plainAuth(
         string $username,
         #[\SensitiveParameter]
-        string $password
+        string $password,
     ) {
         // An empty password results in an unauthenticated bind (RFC 4513 5.1.2),
         // which many servers (including Active Directory) report as success.

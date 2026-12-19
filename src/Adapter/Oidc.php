@@ -210,9 +210,8 @@ class Oidc extends AbstractAdapter
      */
     protected function verifyToken(
         #[\SensitiveParameter]
-        string $token
-    ): ?array
-    {
+        string $token,
+    ): ?array {
         $tks = explode('.', $token);
 
         if ($this->token_validation_url) {
