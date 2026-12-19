@@ -138,7 +138,10 @@ class OidcAzure extends AbstractAdapter
     /**
      * Token verification.
      */
-    protected function verifyToken(string $token): ?array
+    protected function verifyToken(
+        #[\SensitiveParameter]
+        string $token
+    ): ?array
     {
         $this->logger->debug('validate jwt token', [
             'category' => static::class,

@@ -208,7 +208,10 @@ class Oidc extends AbstractAdapter
     /**
      * Token verification.
      */
-    protected function verifyToken(string $token): ?array
+    protected function verifyToken(
+        #[\SensitiveParameter]
+        string $token
+    ): ?array
     {
         $tks = explode('.', $token);
 

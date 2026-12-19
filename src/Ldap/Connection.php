@@ -85,7 +85,11 @@ class Connection
         return $this;
     }
 
-    public function bind(?string $binddn = null, ?string $bindpw = null): self
+    public function bind(
+        ?string $binddn = null,
+        #[\SensitiveParameter]
+        ?string $bindpw = null
+    ): self
     {
         $this->check(@ldap_bind($this->link(), $binddn, $bindpw), 'ldap_bind');
 

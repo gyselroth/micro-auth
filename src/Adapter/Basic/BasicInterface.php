@@ -20,5 +20,9 @@ interface BasicInterface extends AdapterInterface
      *
      * @return bool
      */
-    public function plainAuth(string $username, string $password);
+    public function plainAuth(
+        string $username,
+        #[\SensitiveParameter]
+        string $password
+    );
 }

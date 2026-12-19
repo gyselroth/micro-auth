@@ -199,8 +199,11 @@ class Ldap extends AbstractBasic
     /**
      * LDAP Auth.
      */
-    public function plainAuth(string $username, string $password)
-    {
+    public function plainAuth(
+        string $username,
+        #[\SensitiveParameter]
+        string $password
+    ) {
         // An empty password results in an unauthenticated bind (RFC 4513 5.1.2),
         // which many servers (including Active Directory) report as success.
         if ('' === $username || '' === $password) {
