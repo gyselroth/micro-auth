@@ -5,13 +5,12 @@ declare(strict_types=1);
 /**
  * Micro
  *
- * @copyright   Copryright (c) 2015-2018 gyselroth GmbH (https://gyselroth.com)
+ * @copyright   Copryright (c) 2015-2026 gyselroth GmbH (https://gyselroth.com)
  * @license     MIT https://opensource.org/licenses/MIT
  */
 
 namespace Micro\Auth;
 
-use InvalidArgumentException;
 use Micro\Auth\Adapter\AdapterInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
@@ -74,7 +73,7 @@ class Auth
 
                     break;
                 default:
-                    throw new InvalidArgumentException('invalid option '.$option.' given');
+                    throw new \InvalidArgumentException('invalid option '.$option.' given');
             }
         }
 
@@ -99,7 +98,7 @@ class Auth
         }
 
         $this->logger->debug('inject auth adapter ['.$name.'] of type ['.get_class($adapter).']', [
-            'category' => get_class($this),
+            'category' => static::class,
         ]);
 
         if ($this->hasAdapter($name)) {
@@ -128,11 +127,11 @@ class Auth
      */
     public function getAdapters(array $adapters = []): array
     {
-        if (empty($adapter)) {
+        if (empty($adapters)) {
             return $this->adapter;
         }
         $list = [];
-        foreach ($adapter as $name) {
+        foreach ($adapters as $name) {
             if (!$this->hasAdapter($name)) {
                 throw new Exception\AdapterNotFound('auth adapter '.$name.' is not registered');
             }
@@ -153,20 +152,20 @@ class Auth
                     $id = $this->createIdentity($adapter, $attributes);
 
                     $this->logger->info("identity [{$id->getIdentifier()}] authenticated over adapter [{$name}]", [
-                        'category' => get_class($this),
+                        'category' => static::class,
                     ]);
 
                     return $id;
                 }
             } catch (\Exception $e) {
                 $this->logger->error('failed authenticate user, unexcepted exception was thrown', [
-                    'category' => get_class($this),
+                    'category' => static::class,
                     'exception' => $e,
                 ]);
             }
 
             $this->logger->debug("auth adapter [{$name}] failed", [
-                'category' => get_class($this),
+                'category' => static::class,
             ]);
         }
 

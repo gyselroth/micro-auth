@@ -5,13 +5,12 @@ declare(strict_types=1);
 /**
  * Micro
  *
- * @copyright   Copryright (c) 2015-2018 gyselroth GmbH (https://gyselroth.com)
+ * @copyright   Copryright (c) 2015-2026 gyselroth GmbH (https://gyselroth.com)
  * @license     MIT https://opensource.org/licenses/MIT
  */
 
 namespace Micro\Auth;
 
-use Closure;
 use Psr\Log\LoggerInterface;
 
 class AttributeMap implements AttributeMapInterface
@@ -42,7 +41,7 @@ class AttributeMap implements AttributeMapInterface
      *
      * @param Logger $logger
      */
-    public function __construct(Iterable $map, LoggerInterface $logger)
+    public function __construct(iterable $map, LoggerInterface $logger)
     {
         $this->logger = $logger;
         $this->map = $map;
@@ -51,7 +50,7 @@ class AttributeMap implements AttributeMapInterface
     /**
      * {@inheritdoc}
      */
-    public function getAttributeMap(): Iterable
+    public function getAttributeMap(): iterable
     {
         return $this->map;
     }
@@ -59,7 +58,7 @@ class AttributeMap implements AttributeMapInterface
     /**
      * {@inheritdoc}
      */
-    public function addMapper(string $type, Closure $closure): AttributeMapInterface
+    public function addMapper(string $type, \Closure $closure): AttributeMapInterface
     {
         $this->mapper[$type] = $closure;
 
@@ -75,7 +74,7 @@ class AttributeMap implements AttributeMapInterface
         foreach ($this->map as $attr => $value) {
             if (isset($data[$value['attr']])) {
                 $this->logger->info('found attribute mapping ['.$attr.'] => [('.$value['type'].') '.$value['attr'].']', [
-                    'category' => get_class($this),
+                    'category' => static::class,
                 ]);
 
                 if ('array' === $value['type']) {
@@ -97,29 +96,29 @@ class AttributeMap implements AttributeMapInterface
                         unset($arr['count']);
                         $attrs[$attr] = $arr;
 
-                    break;
+                        break;
                     case 'string':
-                         $attrs[$attr] = (string) $store;
+                        $attrs[$attr] = (string) $store;
 
-                    break;
+                        break;
                     case 'int':
-                         $attrs[$attr] = (int) $store;
+                        $attrs[$attr] = (int) $store;
 
-                    break;
+                        break;
                     case 'bool':
-                         $attrs[$attr] = (bool) $store;
+                        $attrs[$attr] = (bool) $store;
 
-                    break;
+                        break;
                     default:
                         $this->logger->error('unknown attribute type ['.$value['type'].'] for attribute ['.$attr.']; use one of [array,string,int,bool]', [
-                            'category' => get_class($this),
+                            'category' => static::class,
                         ]);
 
-                    break;
+                        break;
                 }
             } else {
                 $this->logger->warning('auth attribute ['.$value['attr'].'] was not found from authentication adapter response', [
-                    'category' => get_class($this),
+                    'category' => static::class,
                 ]);
             }
         }
