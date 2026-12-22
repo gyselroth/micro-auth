@@ -5,40 +5,29 @@ declare(strict_types=1);
 /**
  * Micro
  *
- * @copyright   Copryright (c) 2015-2018 gyselroth GmbH (https://gyselroth.com)
+ * @copyright   Copryright (c) 2015-2026 gyselroth GmbH (https://gyselroth.com)
  * @license     MIT https://opensource.org/licenses/MIT
  */
 
 namespace Micro\Auth\Adapter;
 
+use Micro\Auth\IdentityInterface;
+use Psr\Http\Message\ServerRequestInterface;
+
 class None extends AbstractAdapter
 {
     /**
      * Authenticate.
-     *
-     * @return bool
      */
-    public function authenticate(): bool
+    public function authenticate(ServerRequestInterface $request): ?array
     {
-        return true;
-    }
-
-    /**
-     * Get identifier.
-     *
-     * @return string
-     */
-    public function getIdentifier(): string
-    {
-        return '';
+        return [];
     }
 
     /**
      * Get attributes.
-     *
-     * @return array
      */
-    public function getAttributes(): array
+    public function getAttributes(IdentityInterface $identity): array
     {
         return [];
     }

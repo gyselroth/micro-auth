@@ -5,13 +5,11 @@ declare(strict_types=1);
 /**
  * Micro
  *
- * @copyright   Copryright (c) 2015-2018 gyselroth GmbH (https://gyselroth.com)
+ * @copyright   Copryright (c) 2015-2026 gyselroth GmbH (https://gyselroth.com)
  * @license     MIT https://opensource.org/licenses/MIT
  */
 
 namespace Micro\Auth\Adapter;
-
-use InvalidArgumentException;
 
 abstract class AbstractAdapter implements AdapterInterface
 {
@@ -21,13 +19,6 @@ abstract class AbstractAdapter implements AdapterInterface
      * @var string
      */
     protected $identifier;
-
-    /**
-     * attribute sync cache.
-     *
-     * @var int
-     */
-    protected $attr_sync_cache = 0;
 
     /**
      * attribute map.
@@ -44,33 +35,9 @@ abstract class AbstractAdapter implements AdapterInterface
     protected $identity_attribute = 'uid';
 
     /**
-     * Setup.
-     *
-     * @return bool
-     */
-    public function setup(): bool
-    {
-        return true;
-    }
-
-    /**
-     * Get attribute sync cache.
-     *
-     * @return int
-     */
-    public function getAttributeSyncCache(): int
-    {
-        return $this->attr_sync_cache;
-    }
-
-    /**
      * Set options.
-     *
-     * @param iterable $config
-     *
-     * @return AdapterInterface
      */
-    public function setOptions(? Iterable $config = null): AdapterInterface
+    public function setOptions(?iterable $config = null): AdapterInterface
     {
         if (null === $config) {
             return $this;
@@ -81,17 +48,13 @@ abstract class AbstractAdapter implements AdapterInterface
                 case 'map':
                     $this->map = $value;
 
-                break;
-                case 'attr_sync_cache':
-                    $this->attr_sync_cache = (int) $value;
-
-                break;
+                    break;
                 case 'identity_attribute':
                     $this->identity_attribute = $value;
 
-                break;
+                    break;
                 default:
-                    throw new InvalidArgumentException('unknown option '.$option.' given');
+                    throw new \InvalidArgumentException('unknown option '.$option.' given');
             }
         }
 
@@ -100,8 +63,6 @@ abstract class AbstractAdapter implements AdapterInterface
 
     /**
      * Get identifier.
-     *
-     * @return string
      */
     public function getIdentityAttribute(): string
     {
@@ -109,21 +70,9 @@ abstract class AbstractAdapter implements AdapterInterface
     }
 
     /**
-     * Get identifier.
-     *
-     * @return string
-     */
-    public function getIdentifier(): string
-    {
-        return $this->identifier;
-    }
-
-    /**
      * Get attribute map.
-     *
-     * @return iterable
      */
-    public function getAttributeMap(): Iterable
+    public function getAttributeMap(): iterable
     {
         return $this->map;
     }

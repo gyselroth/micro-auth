@@ -5,14 +5,14 @@ declare(strict_types=1);
 /**
  * Micro
  *
- * @copyright   Copryright (c) 2015-2018 gyselroth GmbH (https://gyselroth.com)
+ * @copyright   Copryright (c) 2015-2026 gyselroth GmbH (https://gyselroth.com)
  * @license     MIT https://opensource.org/licenses/MIT
  */
 
 namespace Micro\Auth;
 
-use InvalidArgumentException;
 use Micro\Auth\Adapter\AdapterInterface;
+use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
 
 class Auth
@@ -23,13 +23,6 @@ class Auth
      * @var array
      */
     protected $adapter = [];
-
-    /**
-     * Identity.
-     *
-     * @var IdentityInterface
-     */
-    protected $identity;
 
     /**
      * Logger.
@@ -55,10 +48,9 @@ class Auth
     /**
      * Initialize.
      *
-     * @param LoggerInterface $logger
-     * @param iterable        $config
+     * @param iterable $config
      */
-    public function __construct(LoggerInterface $logger, ? Iterable $config = null)
+    public function __construct(LoggerInterface $logger, ?array $config = null)
     {
         $this->logger = $logger;
         $this->setOptions($config);
@@ -66,12 +58,8 @@ class Auth
 
     /**
      * Set options.
-     *
-     * @param iterable $config
-     *
-     * @return Auth
      */
-    public function setOptions(? Iterable $config = null): self
+    public function setOptions(?array $config = null): self
     {
         if (null === $config) {
             return $this;
@@ -83,9 +71,9 @@ class Auth
                 case 'attribute_map_class':
                     $this->{$option} = (string) $value;
 
-                break;
+                    break;
                 default:
-                    throw new InvalidArgumentException('invalid option '.$option.' given');
+                    throw new \InvalidArgumentException('invalid option '.$option.' given');
             }
         }
 
@@ -94,10 +82,6 @@ class Auth
 
     /**
      * Check if adapter is injected.
-     *
-     * @param string $name
-     *
-     * @return bool
      */
     public function hasAdapter(string $name): bool
     {
@@ -106,9 +90,6 @@ class Auth
 
     /**
      * Inject auth adapter.
-     *
-     * @param AdapterInterface $adapter
-     * @param string           $name
      */
     public function injectAdapter(AdapterInterface $adapter, ?string $name = null): self
     {
@@ -117,7 +98,7 @@ class Auth
         }
 
         $this->logger->debug('inject auth adapter ['.$name.'] of type ['.get_class($adapter).']', [
-            'category' => get_class($this),
+            'category' => static::class,
         ]);
 
         if ($this->hasAdapter($name)) {
@@ -131,10 +112,6 @@ class Auth
 
     /**
      * Get adapter.
-     *
-     * @param string $name
-     *
-     * @return AdapterInterface
      */
     public function getAdapter(string $name): AdapterInterface
     {
@@ -147,16 +124,14 @@ class Auth
 
     /**
      * Get adapters.
-     *
-     * @return AdapterInterface[]
      */
     public function getAdapters(array $adapters = []): array
     {
-        if (empty($adapter)) {
+        if (empty($adapters)) {
             return $this->adapter;
         }
         $list = [];
-        foreach ($adapter as $name) {
+        foreach ($adapters as $name) {
             if (!$this->hasAdapter($name)) {
                 throw new Exception\AdapterNotFound('auth adapter '.$name.' is not registered');
             }
@@ -168,82 +143,51 @@ class Auth
 
     /**
      * Authenticate.
-     *
-     * @return bool
      */
-    public function requireOne(): bool
+    public function requireOne(ServerRequestInterface $request): ?IdentityInterface
     {
-        $result = false;
-
         foreach ($this->adapter as $name => $adapter) {
-            $adapter->setup();
-
             try {
-                if ($adapter->authenticate()) {
-                    $this->createIdentity($adapter);
+                if ($attributes = $adapter->authenticate($request)) {
+                    $id = $this->createIdentity($adapter, $attributes);
 
-                    $this->logger->info("identity [{$this->identity->getIdentifier()}] authenticated over adapter [{$name}]", [
-                        'category' => get_class($this),
+                    $this->logger->info("identity [{$id->getIdentifier()}] authenticated over adapter [{$name}]", [
+                        'category' => static::class,
                     ]);
-                    $_SERVER['REMOTE_USER'] = $this->identity->getIdentifier();
 
-                    return true;
+                    return $id;
                 }
             } catch (\Exception $e) {
                 $this->logger->error('failed authenticate user, unexcepted exception was thrown', [
-                    'category' => get_class($this),
+                    'category' => static::class,
                     'exception' => $e,
                 ]);
             }
 
             $this->logger->debug("auth adapter [{$name}] failed", [
-                'category' => get_class($this),
+                'category' => static::class,
             ]);
         }
 
-        $this->logger->warning('all authentication adapter have failed', [
-            'category' => get_class($this),
-        ]);
-
-        return false;
-    }
-
-    /**
-     * Get identity.
-     *
-     * @return IdentityInterface
-     */
-    public function getIdentity(): IdentityInterface
-    {
-        if (!$this->isAuthenticated()) {
-            throw new Exception\NotAuthenticated('no valid authentication yet');
-        }
-
-        return $this->identity;
-    }
-
-    /**
-     * Check if valid identity exists.
-     *
-     * @return bool
-     */
-    public function isAuthenticated(): bool
-    {
-        return $this->identity instanceof Identity;
+        throw new Exception\NotAuthenticated('all authentication adapter have failed');
     }
 
     /**
      * Create identity.
-     *
-     * @param AdapterInterface $adapter
-     *
-     * @return IdentityInterface
      */
-    public function createIdentity(AdapterInterface $adapter): IdentityInterface
+    protected function createIdentity(AdapterInterface $adapter, array $attributes): IdentityInterface
     {
-        $map = new $this->attribute_map_class($adapter->getAttributeMap(), $this->logger);
-        $this->identity = new $this->identity_class($adapter, $map, $this->logger);
+        if (!isset($attributes[$adapter->getIdentityAttribute()])) {
+            throw new Exception\IdentityAttributeNotFound('identity attribute not found');
+        }
 
-        return $this->identity;
+        $identity = $attributes[$adapter->getIdentityAttribute()];
+        if (is_array($identity)) {
+            $identity = (string) array_shift($identity);
+        }
+
+        $map = new $this->attribute_map_class($adapter->getAttributeMap(), $this->logger);
+
+        return new $this->identity_class($adapter, $identity, $map);
     }
 }

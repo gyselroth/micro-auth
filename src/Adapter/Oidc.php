@@ -5,14 +5,15 @@ declare(strict_types=1);
 /**
  * Micro
  *
- * @copyright   Copryright (c) 2015-2018 gyselroth GmbH (https://gyselroth.com)
+ * @copyright   Copryright (c) 2015-2026 gyselroth GmbH (https://gyselroth.com)
  * @license     MIT https://opensource.org/licenses/MIT
  */
 
 namespace Micro\Auth\Adapter;
 
 use Micro\Auth\Adapter\Oidc\Exception as OidcException;
-use Micro\Auth\Exception;
+use Micro\Auth\IdentityInterface;
+use Psr\Http\Message\ServerRequestInterface;
 use Psr\Log\LoggerInterface;
 
 class Oidc extends AbstractAdapter
@@ -20,7 +21,7 @@ class Oidc extends AbstractAdapter
     /**
      * OpenID-connect discovery path.
      */
-    const DISCOVERY_PATH = '/.well-known/openid-configuration';
+    public const DISCOVERY_PATH = '/.well-known/openid-configuration';
 
     /**
      * OpenID-connect provider url.
@@ -35,13 +36,6 @@ class Oidc extends AbstractAdapter
      * @var string
      */
     protected $token_validation_url;
-
-    /**
-     * Attributes.
-     *
-     * @var array
-     */
-    protected $attributes = [];
 
     /**
      * LoggerInterface.
@@ -59,11 +53,8 @@ class Oidc extends AbstractAdapter
 
     /**
      * Init adapter.
-     *
-     * @param LoggerInterface $logger
-     * @param iterable        $config
      */
-    public function __construct(LoggerInterface $logger, ?Iterable $config = null)
+    public function __construct(LoggerInterface $logger, ?iterable $config = null)
     {
         $this->logger = $logger;
         $this->identity_attribute = 'preferred_username';
@@ -72,12 +63,8 @@ class Oidc extends AbstractAdapter
 
     /**
      * Set options.
-     *
-     * @param iterable $config
-     *
-     * @return AdapterInterface
      */
-    public function setOptions(? Iterable $config = null): AdapterInterface
+    public function setOptions(?iterable $config = null): AdapterInterface
     {
         if (null === $config) {
             return $this;
@@ -90,56 +77,47 @@ class Oidc extends AbstractAdapter
                     $this->{$option} = (string) $value;
                     unset($config[$option]);
 
-                break;
+                    break;
             }
         }
 
-        return  parent::setOptions($config);
+        return parent::setOptions($config);
     }
 
     /**
      * Authenticate.
-     *
-     * @return bool
      */
-    public function authenticate(): bool
+    public function authenticate(ServerRequestInterface $request): ?array
     {
-        if (isset($_GET['access_token'])) {
-            $this->logger->warning('found access_token in query string, you should use a bearer token instead due security reasons https://tools.ietf.org/html/rfc6750#section-2.3', [
-                'category' => get_class($this),
+        $header = $request->getHeader('Authorization');
+
+        if (0 === count($header)) {
+            $this->logger->debug('skip auth adapter ['.static::class.'], no http authorization header or access_token param found', [
+                'category' => static::class,
             ]);
 
-            return $this->verifyToken($_GET['access_token']);
+            return null;
         }
-        if (isset($_SERVER['HTTP_AUTHORIZATION'])) {
-            $header = $_SERVER['HTTP_AUTHORIZATION'];
-            $parts = explode(' ', $header);
 
-            if ('Bearer' === $parts[0]) {
-                $this->logger->debug('found http bearer authorization header', [
-                    'category' => get_class($this),
-                ]);
+        $parts = explode(' ', $header[0]);
 
-                return $this->verifyToken($parts[1]);
-            }
-            $this->logger->debug('no bearer token provided', [
-                    'category' => get_class($this),
-                ]);
+        if ('Bearer' === $parts[0]) {
+            $this->logger->debug('found http bearer authorization header', [
+                'category' => static::class,
+            ]);
 
-            return false;
+            return $this->verifyToken($parts[1]);
         }
 
         $this->logger->debug('http authorization header contains no bearer string or invalid authentication string', [
-                    'category' => get_class($this),
-                ]);
+            'category' => static::class,
+        ]);
 
-        return false;
+        return null;
     }
 
     /**
      * Get discovery url.
-     *
-     * @return string
      */
     public function getDiscoveryUrl(): string
     {
@@ -148,22 +126,21 @@ class Oidc extends AbstractAdapter
 
     /**
      * Get discovery document.
-     *
-     * @return array
      */
     public function getDiscoveryDocument(): array
     {
         if ($apc = extension_loaded('apc') && apc_exists($this->provider_url)) {
             return apc_get($this->provider_url);
         }
+
         $ch = curl_init();
         $url = $this->getDiscoveryUrl();
         curl_setopt($ch, CURLOPT_URL, $url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
 
         $this->logger->debug('fetch openid-connect discovery document from ['.$url.']', [
-                'category' => get_class($this),
-            ]);
+            'category' => static::class,
+        ]);
 
         $result = curl_exec($ch);
         $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -172,9 +149,9 @@ class Oidc extends AbstractAdapter
         if (200 === $code) {
             $discovery = json_decode($result, true);
             $this->logger->debug('received openid-connect discovery document from ['.$url.']', [
-                    'category' => get_class($this),
-                    'discovery' => $discovery,
-                ]);
+                'category' => static::class,
+                'discovery' => $discovery,
+            ]);
 
             if (true === $apc) {
                 apc_store($this->provider_url, $discovery);
@@ -182,31 +159,26 @@ class Oidc extends AbstractAdapter
 
             return $discovery;
         }
+
         $this->logger->error('failed to receive openid-connect discovery document from ['.$url.'], request ended with status ['.$code.']', [
-                    'category' => get_class($this),
-                ]);
+            'category' => static::class,
+        ]);
 
         throw new OidcException\DiscoveryNotFound('failed to get openid-connect discovery document');
     }
 
     /**
      * Get attributes.
-     *
-     * @return array
      */
-    public function getAttributes(): array
+    public function getAttributes(IdentityInterface $identity): array
     {
-        if (0 !== count($this->attributes)) {
-            return $this->attributes;
-        }
-
         $discovery = $this->getDiscoveryDocument();
         if (!(isset($discovery['authorization_endpoint']))) {
             throw new OidcException\AuthorizationEndpointNotSet('authorization_endpoint could not be determained');
         }
 
         $this->logger->debug('fetch user attributes from userinfo_endpoint ['.$discovery['userinfo_endpoint'].']', [
-           'category' => get_class($this),
+            'category' => static::class,
         ]);
 
         $url = $discovery['userinfo_endpoint'].'?access_token='.$this->access_token;
@@ -221,33 +193,39 @@ class Oidc extends AbstractAdapter
         if (200 === $code) {
             $attributes = json_decode($result, true);
             $this->logger->debug('successfully requested user attributes from userinfo_endpoint', [
-               'category' => get_class($this),
+                'category' => static::class,
             ]);
 
-            return $this->attributes = $attributes;
+            return $attributes;
         }
         $this->logger->error('failed requesting user attributes from userinfo_endpoint, status code ['.$code.']', [
-               'category' => get_class($this),
-            ]);
+            'category' => static::class,
+        ]);
 
         throw new OidcException\UserInfoRequestFailed('failed requesting user attribute from userinfo_endpoint');
     }
 
     /**
      * Token verification.
-     *
-     * @param string $token
-     *
-     * @return bool
      */
-    protected function verifyToken(string $token): bool
-    {
+    protected function verifyToken(
+        #[\SensitiveParameter]
+        string $token,
+    ): ?array {
+        $tks = explode('.', $token);
+
         if ($this->token_validation_url) {
             $this->logger->debug('validate oauth2 token via rfc7662 token validation endpoint ['.$this->token_validation_url.']', [
-               'category' => get_class($this),
+                'category' => static::class,
             ]);
 
             $url = str_replace('{token}', $token, $this->token_validation_url);
+        } elseif (3 == count($tks) && !empty($tks[2])) {
+            $this->logger->error('found jwt bearer token in request. use OidcAzure adapter for jwt tokens.', [
+                'category' => static::class,
+            ]);
+
+            return null;
         } else {
             $discovery = $this->getDiscoveryDocument();
             if (!(isset($discovery['userinfo_endpoint']))) {
@@ -255,7 +233,7 @@ class Oidc extends AbstractAdapter
             }
 
             $this->logger->debug('validate token via openid-connect userinfo_endpoint ['.$discovery['userinfo_endpoint'].']', [
-               'category' => get_class($this),
+                'category' => static::class,
             ]);
 
             $url = $discovery['userinfo_endpoint'].'?access_token='.$token;
@@ -267,31 +245,20 @@ class Oidc extends AbstractAdapter
         $result = curl_exec($ch);
         $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
-        $response = json_decode($result, true);
+        $attributes = json_decode($result, true);
 
         if (200 === $code) {
-            $attributes = json_decode($result, true);
             $this->logger->debug('successfully verified oauth2 access token via authorization server', [
-               'category' => get_class($this),
+                'category' => static::class,
             ]);
+            $this->access_token = $token;
 
-            if (!isset($attributes[$this->identity_attribute])) {
-                throw new Exception\IdentityAttributeNotFound('identity attribute '.$this->identity_attribute.' not found in oauth2 response');
-            }
-
-            $this->identifier = $attributes[$this->identity_attribute];
-
-            if ($this->token_validation_url) {
-                $this->attributes = $attributes;
-            } else {
-                $this->access_token = $token;
-            }
-
-            return true;
+            return $attributes;
         }
+
         $this->logger->error('failed verify oauth2 access token via authorization server, received status ['.$code.']', [
-               'category' => get_class($this),
-            ]);
+            'category' => static::class,
+        ]);
 
         throw new OidcException\InvalidAccessToken('failed verify oauth2 access token via authorization server');
     }
