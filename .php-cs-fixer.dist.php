@@ -3,11 +3,11 @@
 $header = <<<'EOF'
 Micro
 
-@copyright   Copryright (c) 2015-2018 gyselroth GmbH (https://gyselroth.com)
+@copyright   Copryright (c) 2015-2026 gyselroth GmbH (https://gyselroth.com)
 @license     MIT https://opensource.org/licenses/MIT
 EOF;
-
-$config = PhpCsFixer\Config::create()
+$config = (new PhpCsFixer\Config());
+$config
     ->setRiskyAllowed(true)
     ->setRules([
         '@PSR1' => true,
@@ -21,34 +21,38 @@ $config = PhpCsFixer\Config::create()
         'declare_strict_types' => true,
         'dir_constant' => true,
         'function_to_constant' => true,
-        'header_comment' => ['header' => $header, 'commentType' => 'PHPDoc'],
+        'header_comment' => ['header' => $header, 'comment_type' => 'PHPDoc'],
         'heredoc_to_nowdoc' => true,
         'list_syntax' => ['syntax' => 'long'],
-        'method_argument_space' => ['ensure_fully_multiline' => true],
-        'no_extra_consecutive_blank_lines' => ['tokens' => ['break', 'continue', 'extra', 'return', 'throw', 'use', 'parenthesis_brace_block', 'square_brace_block', 'curly_brace_block']],
+        'method_argument_space' => ['on_multiline' => 'ensure_fully_multiline'],
+        'no_extra_blank_lines' => ['tokens' => ['break', 'continue', 'extra', 'return', 'throw', 'use', 'parenthesis_brace_block', 'square_brace_block', 'curly_brace_block']],
         'no_null_property_initialization' => true,
-        'no_short_echo_tag' => true,
+        'echo_tag_syntax' => true,
         'no_superfluous_elseif' => true,
-        'no_unneeded_curly_braces' => true,
+        'no_superfluous_phpdoc_tags' => true,
+        'no_unneeded_braces' => true,
         'no_unneeded_final_method' => true,
-        'no_unreachable_default_argument_value' => true,
+        'no_unreachable_default_argument_value' => false,
         'no_useless_else' => true,
         'no_useless_return' => true,
         'ordered_class_elements' => true,
         'ordered_imports' => true,
-        'php_unit_strict' => true,
-        'php_unit_test_class_requires_covers' => true,
-        'phpdoc_add_missing_param_annotation' => true,
+        'php_unit_strict' => false,
+        'php_unit_test_class_requires_covers' => false,
+        'phpdoc_add_missing_param_annotation' => false,
         'phpdoc_order' => true,
+        'phpdoc_to_comment' => false,
         'phpdoc_types_order' => true,
         'semicolon_after_instruction' => true,
         'single_line_comment_style' => true,
-        'strict_comparison' => true,
-        'strict_param' => true,
+        'strict_param' => false,
+        'yoda_style' => false
     ])
     ->setFinder(
         PhpCsFixer\Finder::create()
             ->exclude('build')
+            ->exclude('dist')
+            ->exclude('lib_dev')
             ->exclude('vendor')
             ->in(__DIR__)
     )
